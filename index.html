@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Classification Metrics Lab</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--text:#172033;--muted:#6d788c;--line:#dce4f2;--a:#6658f3;--b:#00aebd;--c:#ff9a4d;--bad:#e45757;--good:#1d9a69}
+[data-theme=dark]{--bg:#0d1219;--card:#151c26;--text:#eef3ff;--muted:#9aa8bb;--line:#2b3646;--a:#9b8cff;--b:#45d4df;--c:#ffb177;--bad:#ff8080;--good:#72ddb0}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);transition:.2s}
+header{padding:28px clamp(18px,5vw,60px);display:flex;justify-content:space-between;gap:18px;align-items:flex-start;background:linear-gradient(120deg,color-mix(in srgb,var(--a) 12%,var(--card)),color-mix(in srgb,var(--b) 10%,var(--card)));border-bottom:1px solid var(--line)}
+h1{margin:.25rem 0}.eyebrow{font-size:.78rem;font-weight:900;color:var(--a);letter-spacing:.1em;text-transform:uppercase}
+button{border:0;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer;background:var(--a);color:white}.theme{background:var(--card);color:var(--text);border:1px solid var(--line)}
+main{max-width:1400px;margin:auto;padding:24px clamp(18px,5vw,60px);display:grid;grid-template-columns:320px 1fr;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}.controls{height:max-content;position:sticky;top:14px}
+label{display:flex;justify-content:space-between;font-weight:800;margin-top:18px}input[type=range]{width:100%;accent-color:var(--a)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}.metric{padding:14px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 90%,var(--a) 10%)}.metric small{display:block;color:var(--muted)}.metric strong{font-size:1.55rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.matrix{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.cell{border-radius:18px;padding:24px;text-align:center;border:1px solid var(--line)}.tp{background:color-mix(in srgb,var(--good) 18%,var(--card))}.tn{background:color-mix(in srgb,var(--good) 10%,var(--card))}.fp,.fn{background:color-mix(in srgb,var(--bad) 14%,var(--card))}.cell strong{font-size:2rem;display:block}.cell span{color:var(--muted)}
+.chart{height:320px;position:relative;border:1px solid var(--line);border-radius:18px;padding:16px;background:linear-gradient(var(--card),color-mix(in srgb,var(--card) 92%,var(--a) 8%));overflow:hidden}
+.barwrap{display:flex;align-items:flex-end;justify-content:space-around;height:250px;gap:12px}.barcol{text-align:center;flex:1}.bar{width:70%;margin:auto;border-radius:12px 12px 0 0;background:linear-gradient(var(--a),var(--b));min-height:4px}.barcol b{display:block;margin-top:8px}.note{color:var(--muted);font-size:.92rem}.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:900px){main{grid-template-columns:1fr}.controls{position:static}.metrics{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div><div class="eyebrow">ML Learning Lab · Projekt 7</div><h1>📊 Classification Metrics Lab</h1><p>Threshold verändern und Precision, Recall, F1 sowie die Confusion Matrix live verstehen.</p></div><button id="theme" class="theme">🌙 Dunkelmodus</button></header>
+<main>
+<aside class="card controls">
+<h2>🎛️ Parameter</h2>
+<p class="note">Die Demo erzeugt Wahrscheinlichkeiten für positive und negative Fälle. Der Threshold entscheidet, ab wann Klasse 1 vorhergesagt wird.</p>
+<label>Threshold <span id="tVal">0.50</span></label><input id="threshold" type="range" min="0.05" max="0.95" step="0.05" value="0.50">
+<label>Positive Fälle <span id="pVal">60</span></label><input id="positives" type="range" min="20" max="100" step="5" value="60">
+<label>Negative Fälle <span id="nVal">60</span></label><input id="negatives" type="range" min="20" max="100" step="5" value="60">
+<label>Trennschärfe <span id="sVal">0.70</span></label><input id="separation" type="range" min="0.2" max="1.0" step="0.05" value="0.70">
+</aside>
+<section>
+<div class="metrics">
+<div class="metric"><small>Accuracy</small><strong id="acc">–</strong></div>
+<div class="metric"><small>Precision</small><strong id="prec">–</strong></div>
+<div class="metric"><small>Recall</small><strong id="rec">–</strong></div>
+<div class="metric"><small>F1-Score</small><strong id="f1">–</strong></div>
+</div>
+<div class="grid">
+<div class="card">
+<h2>Confusion Matrix</h2>
+<div class="matrix">
+<div class="cell tp"><strong id="tp">0</strong><span>True Positive</span></div>
+<div class="cell fp"><strong id="fp">0</strong><span>False Positive</span></div>
+<div class="cell fn"><strong id="fn">0</strong><span>False Negative</span></div>
+<div class="cell tn"><strong id="tn">0</strong><span>True Negative</span></div>
+</div>
+<p class="note"><strong>Recall</strong> steigt meist bei niedrigerem Threshold. <strong>Precision</strong> kann dabei sinken, weil mehr False Positives entstehen.</p>
+</div>
+<div class="card">
+<h2>Metric-Vergleich</h2>
+<div class="chart"><div id="bars" class="barwrap"></div></div>
+<div class="legend"><span>Threshold = <b id="legendT">0.50</b></span></div>
+</div>
+</div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function clamp(x){return Math.max(0,Math.min(1,x))}
+function calc(){
+ const t=+$("threshold").value,p=+$("positives").value,n=+$("negatives").value,s=+$("separation").value;
+ $("tVal").textContent=t.toFixed(2);$("pVal").textContent=p;$("nVal").textContent=n;$("sVal").textContent=s.toFixed(2);$("legendT").textContent=t.toFixed(2);
+ let tp=0,fn=0,tn=0,fp=0;
+ for(let i=0;i<p;i++){const score=clamp(0.35+s*0.5+Math.sin(i*1.7)*0.18);score>=t?tp++:fn++}
+ for(let i=0;i<n;i++){const score=clamp(0.65-s*0.5+Math.cos(i*1.31)*0.18);score>=t?fp++:tn++}
+ const acc=(tp+tn)/(p+n),prec=tp/(tp+fp||1),rec=tp/(tp+fn||1),f1=2*prec*rec/(prec+rec||1);
+ for(const [id,v] of Object.entries({tp,fp,fn,tn}))$(id).textContent=v;
+ const vals={Accuracy:acc,Precision:prec,Recall:rec,"F1":f1};
+ $("acc").textContent=(acc*100).toFixed(1)+"%";$("prec").textContent=(prec*100).toFixed(1)+"%";$("rec").textContent=(rec*100).toFixed(1)+"%";$("f1").textContent=(f1*100).toFixed(1)+"%";
+ const box=$("bars");box.innerHTML="";
+ Object.entries(vals).forEach(([k,v])=>{const c=document.createElement("div");c.className="barcol";c.innerHTML='<div class="bar" style="height:'+Math.max(4,v*220)+'px"></div><b>'+k+'</b><small>'+Math.round(v*100)+'%</small>';box.appendChild(c)})
+}
+["threshold","positives","negatives","separation"].forEach(id=>$(id).addEventListener("input",calc));
+function setTheme(x){document.documentElement.dataset.theme=x;$("theme").textContent=x==="dark"?"☀️ Hellmodus":"🌙 Dunkelmodus";localStorage.setItem("ml-theme",x)}
+setTheme(localStorage.getItem("ml-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+$("theme").addEventListener("click",()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+calc();
+</script>
+</body></html>
